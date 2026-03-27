@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RBS Калькулятор премии</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --dark: #1A3A5C;
+    --med: #2C5F8A;
+    --light: #D6E4F0;
+    --xlight: #EEF4FF;
+    --green: #1D9E75;
+    --lgreen: #E1F5EE;
+    --amber: #BA7517;
+    --lamber: #FAEEDA;
+    --red: #A32D2D;
+    --lred: #FDECEA;
+    --purple: #534AB7;
+    --lpurp: #EEEDFE;
+    --bg: #F0F4F8;
+    --card: #FFFFFF;
+    --text: #1a1a2e;
+    --muted: #6B7A8D;
+    --border: #D1DCE8;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 100px;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--dark) 0%, var(--med) 100%);
+    padding: 20px 16px 16px;
+    color: white;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-brand { font-size: 28px; font-weight: 800; letter-spacing: 3px; color: white; }
+  .header-sub { font-size: 12px; opacity: 0.7; letter-spacing: 1px; margin-top: 2px; }
+  .header-title { font-size: 15px; font-weight: 600; margin-top: 8px; opacity: 0.9; }
+
+  /* SECTIONS */
+  .section {
+    margin: 12px 12px 0;
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header .icon { font-size: 16px; }
+  .section-header .chevron { margin-left: auto; font-size: 11px; transition: transform 0.25s; }
+  .section-header.collapsed .chevron { transform: rotate(-90deg); }
+  .section-body { padding: 4px 0 8px; }
+  .section-body.hidden { display: none; }
+
+  /* ROW */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row-label {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .row-rate {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .row-controls {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .btn-minus, .btn-plus {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--med);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-minus:active, .btn-plus:active { background: var(--light); }
+  .qty {
+    min-width: 32px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    border: none;
+    background: transparent;
+    outline: none;
+    padding: 0 2px;
+  }
+  .bonus-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    min-width: 52px;
+    text-align: right;
+    transition: all 0.2s;
+  }
+  .bonus-chip.zero { color: var(--muted); background: transparent; }
+  .bonus-chip.pos { color: var(--green); background: var(--lgreen); }
+  .bonus-chip.amber { color: var(--amber); background: var(--lamber); }
+  .bonus-chip.purple { color: var(--purple); background: var(--lpurp); }
+
+  /* QR subrow */
+  .subrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 14px 7px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .subrow:last-child { border-bottom: none; }
+  .subrow-label { flex: 1; font-size: 12px; color: var(--purple); font-style: italic; }
+
+  /* RESULT */
+  .result-card {
+    margin: 12px 12px 0;
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+  .result-header {
+    background: var(--dark);
+    color: white;
+    padding: 14px 16px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .result-header-label { font-size: 13px; font-weight: 600; opacity: 0.8; }
+  .result-total { font-size: 30px; font-weight: 800; color: #4FE3B0; letter-spacing: -0.5px; }
+
+  .result-breakdown {
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .breakdown-label { color: var(--muted); }
+  .breakdown-val { font-weight: 600; color: var(--text); }
+  .breakdown-val.green { color: var(--green); }
+  .breakdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+  .result-note {
+    margin: 0 12px;
+    padding: 10px 14px;
+    background: var(--lamber);
+    border-radius: 0 0 var(--radius) var(--radius);
+    font-size: 11px;
+    color: var(--amber);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* RESET */
+  .btn-reset {
+    display: block;
+    margin: 12px 12px 0;
+    width: calc(100% - 24px);
+    padding: 13px;
+    background: transparent;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:active { background: var(--lred); border-color: var(--red); color: var(--red); }
+
+  /* STICKY RESULT */
+  .sticky-result {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--dark);
+    color: white;
+    padding: 10px 16px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+    z-index: 200;
+  }
+  .sticky-label { font-size: 12px; opacity: 0.7; }
+  .sticky-amount { font-size: 24px; font-weight: 800; color: #4FE3B0; }
+  .sticky-smens { font-size: 11px; opacity: 0.6; margin-top: 1px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-brand">RBS</div>
+  <div class="header-sub">REAL BEST STORE</div>
+  <div class="header-title">Калькулятор премии за месяц</div>
+</div>
+
+<!-- СМЕНЫ -->
+<div class="section">
+  <div class="section-header" style="background:var(--dark)" onclick="toggle(this)">
+    <span class="icon">📅</span> Отработано смен
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="row">
+      <div class="row-label">
+        Смен в месяце
+        <div class="row-rate">норма 15 смен · оклад 40 000 ₽</div>
+      </div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('smens',-1)">−</button>
+        <input class="qty" id="smens" value="15" min="1" max="15" oninput="calc()">
+        <button class="btn-plus" onclick="change('smens',1)">+</button>
+      </div>
+      <div class="bonus-chip pos" id="chip-smens">40 000 ₽</div>
+    </div>
+  </div>
+</div>
+
+<!-- ТИР 1 -->
+<div class="section">
+  <div class="section-header" style="background:var(--med)" onclick="toggle(this)">
+    <span class="icon">📱</span> Гаджеты Тир 1 — 500 ₽
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="row">
+      <div class="row-label">
+        Телефоны Тир 1
+        <div class="row-rate">iPhone 16/15/14/13, Samsung A/S, AirPods 4/Pro2, Watch, iPad Air/11, Dyson, PS5</div>
+      </div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('t1',−1)">−</button>
+        <input class="qty" id="t1" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('t1',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-t1">0 ₽</div>
+    </div>
+    <div class="subrow">
+      <div class="subrow-label">↳ из них по QR-реферал (250 ₽ вместо 500 ₽)</div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('qr1',−1)">−</button>
+        <input class="qty" id="qr1" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('qr1',1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ТИР 2 -->
+<div class="section">
+  <div class="section-header" style="background:#1A6B4A" onclick="toggle(this)">
+    <span class="icon">💎</span> Гаджеты Тир 2 — 1 000 ₽
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="row">
+      <div class="row-label">
+        Телефоны Тир 2
+        <div class="row-rate">iPhone 17 (все), Samsung Ultra/Z/Flip, MacBook, iPad Pro, AirPods Pro 3</div>
+      </div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('t2',−1)">−</button>
+        <input class="qty" id="t2" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('t2',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-t2">0 ₽</div>
+    </div>
+    <div class="subrow">
+      <div class="subrow-label">↳ из них по QR-реферал (350 ₽ вместо 1 000 ₽)</div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('qr2',−1)">−</button>
+        <input class="qty" id="qr2" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('qr2',1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- АПСЕЙЛ -->
+<div class="section">
+  <div class="section-header" style="background:var(--amber)" onclick="toggle(this)">
+    <span class="icon">⬆️</span> Апсейл — 1 000 ₽
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="row">
+      <div class="row-label">
+        Продано дороже прайса на 2 000+ ₽
+        <div class="row-rate">при любой продаже, в т.ч. реферальной</div>
+      </div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('ups',−1)">−</button>
+        <input class="qty" id="ups" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('ups',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-ups">0 ₽</div>
+    </div>
+  </div>
+</div>
+
+<!-- АКСЕССУАРЫ -->
+<div class="section">
+  <div class="section-header" style="background:#6B4F2A" onclick="toggle(this)">
+    <span class="icon">🎒</span> Аксессуары
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body" id="acc-body">
+    <!-- генерируется JS -->
+  </div>
+</div>
+
+<!-- ДОПОЛНИТЕЛЬНО -->
+<div class="section">
+  <div class="section-header" style="background:#3D5A80" onclick="toggle(this)">
+    <span class="icon">⭐</span> Дополнительные бонусы
+    <span class="chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="row">
+      <div class="row-label">Отзыв Яндекс Карты<div class="row-rate">50 ₽/шт</div></div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('rvY',−1)">−</button>
+        <input class="qty" id="rvY" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('rvY',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-rvY">0 ₽</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Отзыв 2ГИС<div class="row-rate">50 ₽/шт</div></div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('rvG',−1)">−</button>
+        <input class="qty" id="rvG" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('rvG',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-rvG">0 ₽</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Видео распаковки<div class="row-rate">100 ₽/шт</div></div>
+      <div class="row-controls">
+        <button class="btn-minus" onclick="change('unb',−1)">−</button>
+        <input class="qty" id="unb" value="0" min="0" oninput="calc()">
+        <button class="btn-plus" onclick="change('unb',1)">+</button>
+      </div>
+      <div class="bonus-chip zero" id="chip-unb">0 ₽</div>
+    </div>
+  </div>
+</div>
+
+<!-- РЕЗУЛЬТАТ -->
+<div class="result-card">
+  <div class="result-header">
+    <div>
+      <div class="result-header-label">Премия за месяц</div>
+      <div class="result-total" id="res-bonus">0 ₽</div>
+    </div>
+    <div style="text-align:right">
+      <div class="result-header-label">На руки</div>
+      <div class="result-total" id="res-total">40 000 ₽</div>
+    </div>
+  </div>
+  <div class="result-breakdown">
+    <div class="breakdown-row">
+      <span class="breakdown-label">Оклад</span>
+      <span class="breakdown-val" id="bd-salary">40 000 ₽</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Гаджеты (Тир 1+2)</span>
+      <span class="breakdown-val green" id="bd-gadgets">0 ₽</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Реферальные бонусы</span>
+      <span class="breakdown-val green" id="bd-ref">0 ₽</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Апсейл</span>
+      <span class="breakdown-val green" id="bd-ups">0 ₽</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Аксессуары</span>
+      <span class="breakdown-val green" id="bd-acc">0 ₽</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Отзывы + распаковки</span>
+      <span class="breakdown-val green" id="bd-extra">0 ₽</span>
+    </div>
+    <div class="breakdown-divider"></div>
+    <div class="breakdown-row">
+      <span class="breakdown-label" style="font-weight:600">Итого премия</span>
+      <span class="breakdown-val green" style="font-size:15px" id="bd-total-bonus">0 ₽</span>
+    </div>
+  </div>
+</div>
+
+<div class="result-note" id="res-note">
+  Введите данные выше — премия посчитается автоматически
+</div>
+
+<button class="btn-reset" onclick="resetAll()">↺ Сбросить всё</button>
+
+<!-- STICKY -->
+<div class="sticky-result">
+  <div>
+    <div class="sticky-label">Итого на руки</div>
+    <div class="sticky-amount" id="sticky-total">40 000 ₽</div>
+    <div class="sticky-smens" id="sticky-smens">15 смен · оклад 40 000 ₽</div>
+  </div>
+  <div style="text-align:right">
+    <div class="sticky-label">Премия</div>
+    <div class="sticky-amount" id="sticky-bonus">0 ₽</div>
+  </div>
+</div>
+
+<script>
+const ACC = [
+  {id:'ac0', label:'Чехол силикон', rate:150, color:'amber'},
+  {id:'ac1', label:'Чехол премиум (Pitaka)', rate:300, color:'amber'},
+  {id:'ac2', label:'Провод', rate:200, color:'amber'},
+  {id:'ac3', label:'Блок зарядки', rate:200, color:'amber'},
+  {id:'ac4', label:'Повербанк', rate:300, color:'amber'},
+  {id:'ac5', label:'Наушники-реплика', rate:250, color:'amber'},
+  {id:'ac6', label:'Контроллер PS5', rate:250, color:'amber'},
+  {id:'ac7', label:'Стекло премиум', rate:150, color:'amber'},
+  {id:'ac8', label:'Стекло бюджет', rate:50, color:'amber'},
+];
+
+// Build accessories rows
+const accBody = document.getElementById('acc-body');
+ACC.forEach(function(a, i) {
+  accBody.innerHTML += '<div class="row">' +
+    '<div class="row-label">' + a.label + '<div class="row-rate">' + a.rate + ' ₽/шт</div></div>' +
+    '<div class="row-controls">' +
+      '<button class="btn-minus" onclick="change(\'' + a.id + '\',-1)">−</button>' +
+      '<input class="qty" id="' + a.id + '" value="0" min="0" oninput="calc()">' +
+      '<button class="btn-plus" onclick="change(\'' + a.id + '\',1)">+</button>' +
+    '</div>' +
+    '<div class="bonus-chip zero" id="chip-' + a.id + '">0 ₽</div>' +
+  '</div>';
+});
+
+function fmt(n) { return Math.round(n).toLocaleString('ru-RU') + ' ₽'; }
+
+function get(id) { return Math.max(0, parseInt(document.getElementById(id).value) || 0); }
+
+function setChip(id, val, colorClass) {
+  var el = document.getElementById('chip-' + id);
+  if (!el) return;
+  el.textContent = val === 0 ? '0 ₽' : fmt(val);
+  el.className = 'bonus-chip ' + (val === 0 ? 'zero' : (colorClass || 'pos'));
+}
+
+function change(id, delta) {
+  var el = document.getElementById(id);
+  var v = Math.max(0, (parseInt(el.value) || 0) + delta);
+  // clamp QR to parent
+  if (id === 'qr1') v = Math.min(v, get('t1'));
+  if (id === 'qr2') v = Math.min(v, get('t2'));
+  // clamp smens
+  if (id === 'smens') v = Math.min(15, Math.max(1, v));
+  el.value = v;
+  calc();
+}
+
+function calc() {
+  var smens = Math.min(15, Math.max(1, get('smens')));
+  document.getElementById('smens').value = smens;
+
+  var t1  = get('t1');
+  var qr1 = Math.min(get('qr1'), t1);
+  document.getElementById('qr1').value = qr1;
+
+  var t2  = get('t2');
+  var qr2 = Math.min(get('qr2'), t2);
+  document.getElementById('qr2').value = qr2;
+
+  var ups = get('ups');
+  var rvY = get('rvY');
+  var rvG = get('rvG');
+  var unb = get('unb');
+
+  var salary = Math.round(smens / 15 * 40000);
+
+  // gadgets (non-QR)
+  var gBonus = (t1 - qr1) * 500 + (t2 - qr2) * 1000;
+  // referral bonus
+  var refBonus = qr1 * 250 + qr2 * 350;
+  // upsell
+  var upsBonus = ups * 1000;
+  // accessories
+  var accBonus = 0;
+  ACC.forEach(function(a) { accBonus += get(a.id) * a.rate; });
+  // extras
+  var extraBonus = rvY * 50 + rvG * 50 + unb * 100;
+
+  var totalBonus = gBonus + refBonus + upsBonus + accBonus + extraBonus;
+  var totalPay   = salary + totalBonus;
+
+  // update chips
+  setChip('smens', salary, 'pos');
+  setChip('t1', gBonus > 0 || qr1 > 0 ? (t1-qr1)*500 : 0, 'pos');
+  setChip('t2', (t2-qr2)*1000, 'pos');
+  setChip('ups', upsBonus, 'amber');
+  setChip('rvY', rvY*50, 'pos');
+  setChip('rvG', rvG*50, 'pos');
+  setChip('unb', unb*100, 'pos');
+  ACC.forEach(function(a) { setChip(a.id, get(a.id)*a.rate, 'amber'); });
+
+  // breakdown
+  document.getElementById('bd-salary').textContent = fmt(salary);
+  document.getElementById('bd-gadgets').textContent = fmt(gBonus);
+  document.getElementById('bd-ref').textContent = fmt(refBonus);
+  document.getElementById('bd-ups').textContent = fmt(upsBonus);
+  document.getElementById('bd-acc').textContent = fmt(accBonus);
+  document.getElementById('bd-extra').textContent = fmt(extraBonus);
+  document.getElementById('bd-total-bonus').textContent = fmt(totalBonus);
+
+  // results
+  document.getElementById('res-bonus').textContent = fmt(totalBonus);
+  document.getElementById('res-total').textContent = fmt(totalPay);
+
+  // sticky
+  document.getElementById('sticky-total').textContent = fmt(totalPay);
+  document.getElementById('sticky-bonus').textContent = fmt(totalBonus);
+  document.getElementById('sticky-smens').textContent = smens + ' смен · оклад ' + fmt(salary);
+
+  // note
+  var note = '';
+  if (totalBonus === 0) {
+    note = 'Введите данные выше — премия посчитается автоматически';
+  } else {
+    var pct = Math.round(totalBonus / totalPay * 100);
+    note = 'Премия составляет ' + pct + '% от общей выплаты. Выплачивается до 10 числа следующего месяца при положительном результате компании.';
+    if (qr1 > 0 || qr2 > 0) {
+      note += ' Реферальные продажи учтены.';
+    }
+  }
+  document.getElementById('res-note').textContent = note;
+}
+
+function toggle(header) {
+  header.classList.toggle('collapsed');
+  var body = header.nextElementSibling;
+  body.classList.toggle('hidden');
+}
+
+function resetAll() {
+  ['smens','t1','qr1','t2','qr2','ups','rvY','rvG','unb'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = id === 'smens' ? 15 : 0;
+  });
+  ACC.forEach(function(a) {
+    var el = document.getElementById(a.id);
+    if (el) el.value = 0;
+  });
+  calc();
+}
+
+// Telegram WebApp integration
+if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+
+calc();
+</script>
+</body>
+</html>
